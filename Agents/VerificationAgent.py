@@ -1,6 +1,5 @@
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
-from langchain.tools import tool
 from typing import List, Optional, Dict
 from pydantic import BaseModel, Field
 

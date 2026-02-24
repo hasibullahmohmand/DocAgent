@@ -5,7 +5,6 @@ from .VerificationAgent import Verifier, OutputStructure
 from langgraph.graph import StateGraph, END
 from langchain_classic.retrievers import EnsembleRetriever
 from langchain_core.documents import Document
-from pathlib import Path
 
 
 class AgentState(TypedDict):
@@ -54,7 +53,10 @@ class AgentWorkflow:
         return "research" if state["is_relevant"] else END
         
     def research(self, state: AgentState):
-        response = self.researcher.research(state["user_query"], state["documents"])
+        if not state["verification_report"]:
+            response = self.researcher.research(state["user_query"], state["documents"])
+        else:
+            response = self.researcher.re_research(state["user_query"], state["documents"], state["draft_response"], state["verification_report"])
         return {"draft_response": response}
     
     def verify(self, state: AgentState):
@@ -63,9 +65,9 @@ class AgentWorkflow:
     
     def is_verified(self, state: AgentState):
         if state["verification_report"].has_issues:
-            if state["verification_report"].relevant:
+            if state["verification_report"].relevant and state["verification_report"].supported:
                 return END
-            return  "research"
+            return "research"
         return END
     
     def run(self, question: str, retriver: EnsembleRetriever)->Dict[str,str]:
